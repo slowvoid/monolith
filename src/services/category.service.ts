@@ -1,63 +1,63 @@
-import { Category, PrismaClient } from "../../prisma/generated/client";
-import { CategoryCreateInput } from "../../prisma/generated/models";
-import { GetPrismaClient, OmitIdFromModel } from "../lib/prisma";
+import { CreateCategoryDto, UpdateCategoryDto } from "../controllers/dto/category.dto";
+import { Category } from "../models/category.model";
+import { BaseService } from "./service";
 
+class CategoryService extends BaseService {
+  async create(data: CreateCategoryDto): Promise<Category> {
+    const r = await this.db.query(`
+      INSERT INTO category (name)
+      VALUES ($1)
+      RETURNING *;
+    `, [data.name]);
 
-class CategoryService {
-  private prisma: PrismaClient;
-  constructor() {
-    this.prisma = GetPrismaClient();
+    return r.rows[0] as Category;
   }
 
-  async create(data: CategoryCreateInput): Promise<Category> {
-    return await this.prisma.category.create({
-      data: data
-    });
+  async update(id: string, data: UpdateCategoryDto): Promise<Category> {
+    const r = await this.db.query(`
+      UPDATE category SET name = $1
+      WHERE id = $3
+      RETURNING *;
+    `, [data.name, id]);
+
+    return r.rows[0] as Category;
   }
 
-  async update(id: string, data: OmitIdFromModel<Category>): Promise<Category> {
-    return await this.prisma.category.update({
-      where: {
-        id: id
-      },
-      data: {
-        ...data
-      }
-    });
-  }
+  async delete(id: string): Promise<boolean> {
+    const r = await this.db.query(`
+      DELETE FROM category
+      WHERE id = $1;  
+    `, [id]);
 
-  async delete(id: string): Promise<Category> {
-    return await this.prisma.category.update({
-      where: {
-        id: id
-      },
-      data: {
-        deletedAt: new Date()
-      }
-    });
+    return r.rowCount === 1;
   }
 
   async get(id: string): Promise<Category> {
-    return await this.prisma.category.findUniqueOrThrow({
-      where: {
-        id: id
-      }
-    });
+    const r = await this.db.query(`
+      SELECT * FROM category
+      WHERE id = $1;
+    `, [id]);
+
+    return r.rows[0] as Category;
   }
 
   async getAll(): Promise<Category[]> {
-    return await this.prisma.category.findMany();
+    const r = await this.db.query(`
+      SELECT * FROM category;
+    `);
+
+    return r.rows as Category[];
   }
 
-  async getProductsByCategoryId(inCategoryId: string) {
-    return await this.prisma.category.findFirst({
-      where: {
-        id: inCategoryId
-      },
-      include: {
-        products: true
-      }
-    });
+  async getProductsByCategoryId(inCategoryId: string): Promise<Category[]> {
+    const r = await this.db.query(`
+      SELECT * FROM category c
+      JOIN products_categories pc ON c.id = pc.'categoryId' 
+      JOIN product p ON pc.'productId' = p.id
+      WHERE c.id = $1;
+    `, [inCategoryId]);
+
+    return r.rows as Category[];
   }
 }
 

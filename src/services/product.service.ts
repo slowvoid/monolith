@@ -1,51 +1,53 @@
-import { PrismaClient, Product } from "../../prisma/generated/client";
-import { ProductCreateInput } from "../../prisma/generated/models";
-import { GetPrismaClient, OmitIdFromModel } from "../lib/prisma";
+import { CreateProductDto, UpdateProductDto } from "../controllers/dto/product.dto";
+import { Product } from "../models/product.model";
+import { BaseService } from "./service";
 
-class ProductService {
-  private prisma: PrismaClient;
-  constructor() {
-    this.prisma = GetPrismaClient();
+class ProductService extends BaseService {
+  async create(data: CreateProductDto): Promise<Product> {
+    const r = await this.db.query(`
+      INSERT INTO products (name, price, description, tags)
+      VALUES ($1, $2, $3, $4)
+      RETURNING *;
+    `, [data.name, data.price, data.description, data.tags]);
+
+    return r.rows[0] as Product;
   }
 
-  async create(data: ProductCreateInput): Promise<Product> {
-    return await this.prisma.product.create({
-      data: data
-    });
+  async update(id: string, data: UpdateProductDto): Promise<Product> {
+    const r = await this.db.query(`
+      UPDATE product
+      SET name = $1, price = $2, description = $3, tags = $4
+      WHERE id = $5
+      RETURNING *; 
+    `, [data.name, data.price, data.description, data.tags, id]);
+
+    return r.rows[0] as Product;
   }
 
-  async update(id: string, data: OmitIdFromModel<Product>): Promise<Product> {
-    return await this.prisma.product.update({
-      where: {
-        id: id
-      },
-      data: {
-        ...data
-      }
-    });
-  }
+  async delete(id: string): Promise<boolean> {
+    const r = await this.db.query(`
+      DELETE FROM products
+      WHERE id = $1;  
+    `, [id]);
 
-  async delete(id: string): Promise<Product> {
-    return await this.prisma.product.update({
-      where: {
-        id: id
-      },
-      data: {
-        deletedAt: new Date()
-      }
-    });
+    return r.rowCount === 1;
   }
 
   async get(id: string): Promise<Product> {
-    return await this.prisma.product.findUniqueOrThrow({
-      where: {
-        id: id
-      }
-    });
+    const r = await this.db.query(`
+      SELECT * FROM product
+      WHERE id = $1;
+    `, [id]);
+
+    return r.rows[0] as Product;
   }
 
   async getAll(): Promise<Product[]> {
-    return await this.prisma.product.findMany();
+    const r = await this.db.query(`
+      SELECT * FROM product;  
+    `);
+
+    return r.rows as Product[];
   }
 }
 

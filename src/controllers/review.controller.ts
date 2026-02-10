@@ -1,42 +1,53 @@
-import { Injectable } from "@slowvoid.dev/di";
-import { Body, Controller, Delete, Get, Params, Post, Put } from "@slowvoid.dev/express";
 import { reviewService } from "../services/review.service";
+import { BaseController } from "./controller.interface";
 import { CreateReviewDto, UpdateReviewDto } from "./dto/review.dto";
+import { Request, Response } from "express";
 
-@Controller("/review")
-@Injectable()
-export class ReviewController {
-  @Get("/all")
-  async all() {
-    return await reviewService.getAll();
+class ReviewController extends BaseController {
+  constructor() {
+    super("/review");
+
+    this.router.get("/all", this.all);
+    this.router.post("/create", this.create);
+    this.router.put("/:id/update", this.update);
+    this.router.delete("/:id/delete", this.delete);
+    this.router.get("/:id", this.getReview);
+  }
+  
+  async all(inRes: Response) {
+    const r = await reviewService.getAll();
+
+    inRes.send(r);
   }
 
-  @Post("/create")
-  async create(
-    @Body() data: CreateReviewDto
-  ) {
-    return await reviewService.create(data.contents, data.productId, data.userId);
+  async create(inReq: Request, inRes: Response) {
+    const data = inReq.body as CreateReviewDto;
+    const r = await reviewService.create(data.contents, data.productId, data.userId);
+
+    inRes.send(r);
   }
 
-  @Put("/:id/update")
-  async update(
-    @Params("id") reviewId: string,
-    @Body() data: UpdateReviewDto
-  ) {
-    return await reviewService.update(reviewId, data);
+  async update(inReq: Request, inRes: Response) {
+    const reviewId = inReq.params.id!;
+    const data = inReq.body as UpdateReviewDto;
+    const r = await reviewService.update(reviewId, data);
+
+    inRes.send(r);
   }
 
-  @Delete("/:id/delete")
-  async delete(
-    @Params("id") reviewId: string
-  ) {
-    return await reviewService.delete(reviewId);
+  async delete(inReq: Request, inRes: Response) {
+    const reviewId = inReq.params.id!;
+    const r =  await reviewService.delete(reviewId);
+
+    inRes.send(r);
   }
 
-  @Get("/:id")
-  async getReview(
-    @Params("id") reviewId: string
-  ) {
-    return await reviewService.get(reviewId);
+  async getReview(inReq: Request, inRes: Response) {
+    const reviewId = inReq.params.id!;
+    const r = await reviewService.get(reviewId);
+
+    inRes.send(r);
   }
 }
+
+export const reviewController = new ReviewController();

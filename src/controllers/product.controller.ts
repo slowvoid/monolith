@@ -1,42 +1,53 @@
-import { Injectable } from "@slowvoid.dev/di";
-import { Body, Controller, Delete, Get, Params, Post, Put } from "@slowvoid.dev/express";
 import { productService } from "../services/product.service";
+import { BaseController } from "./controller.interface";
 import { CreateProductDto, UpdateProductDto } from "./dto/product.dto";
+import { Request, Response } from "express";
 
-@Controller("/product")
-@Injectable()
-export class ProductController {
-  @Get("/all")
-  async all() {
-    return await productService.getAll();
+class ProductController extends BaseController {
+  constructor() {
+    super("/product");
+
+    this.router.get("/all", this.all);
+    this.router.post("/create", this.create);
+    this.router.put("/:id/update", this.update);
+    this.router.delete("/:id/delete", this.delete);
+    this.router.get("/:id", this.getProduct);
   }
 
-  @Post("/create")
-  async create(
-    @Body() data: CreateProductDto
-  ) {
-    return await productService.create(data);
+  async all(inRes: Response) {
+    const r = await productService.getAll();
+    
+    inRes.send(r);
   }
 
-  @Put("/:id/update")
-  async update(
-    @Params("id") productId: string,
-    @Body() data: UpdateProductDto
-  ) {
-    return await productService.update(productId, data);
+  async create(inReq: Request, inRes: Response) {
+    const data = inReq.body as CreateProductDto;
+    const r = await productService.create(data);
+
+    inRes.send(r);
   }
 
-  @Delete("/:id/delete")
-  async delete(
-    @Params("id") productId: string
-  ) {
-    return await productService.delete(productId);
+  async update(inReq: Request, inRes: Response) {
+    const productId = inReq.params.id!;
+    const data = inReq.body as UpdateProductDto;
+    const r = await productService.update(productId, data);
+
+    inRes.send(r);
   }
 
-  @Get("/:id")
-  async getProduct(
-    @Params("id") productId: string
-  ) {
-    return await productService.get(productId);
+  async delete(inReq: Request, inRes: Response) {
+    const productId = inReq.params.id!;
+    const r = await productService.delete(productId);
+
+    inRes.send(r);
+  }
+
+  async getProduct(inReq: Request, inRes: Response) {
+    const productId = inReq.params.id!;
+    const r = await productService.get(productId);
+
+    inRes.send(r);
   }
 }
+
+export const productController = new ProductController();
